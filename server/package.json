@@ -1,0 +1,22 @@
+{
+  "name": "nexbex-task-tracker-server",
+  "version": "1.0.0",
+  "description": "Express.js + Prisma backend for Task & Analytics Tracker",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "seed": "node prisma/seed.js"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.9.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.0"
+  },
+  "devDependencies": {
+    "prisma": "^6.9.0"
+  }
+}

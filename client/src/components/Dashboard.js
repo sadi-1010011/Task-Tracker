@@ -1,0 +1,248 @@
+"use client";
+
+import { useSearchParams, useRouter } from "next/navigation";
+import { useState, useEffect, useCallback, Suspense } from "react";
+import { fetchTasks, fetchAnalytics, fetchCategories, createTask, updateTask, deleteTask } from "@/lib/api";
+import { useToast } from "@/components/ToastProvider";
+import AnalyticsPanel from "@/components/AnalyticsPanel";
+import FilterBar from "@/components/FilterBar";
+import TaskCard from "@/components/TaskCard";
+import TaskForm from "@/components/TaskForm";
+import Pagination from "@/components/Pagination";
+
+function DashboardContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const addToast = useToast();
+
+  // State
+  const [tasks, setTasks] = useState([]);
+  const [pagination, setPagination] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [deletingIds, setDeletingIds] = useState(new Set());
+
+  // Read filters from URL
+  const filters = {
+    page: parseInt(searchParams.get("page")) || 1,
+    status: searchParams.get("status") || undefined,
+    categoryId: searchParams.get("categoryId") || undefined,
+    q: searchParams.get("q") || undefined,
+    limit: 6,
+  };
+
+  // Update URL search params
+  const updateURL = useCallback(
+    (newFilters) => {
+      const merged = { ...filters, ...newFilters };
+      const params = new URLSearchParams();
+      if (merged.page && merged.page > 1) params.set("page", String(merged.page));
+      if (merged.status) params.set("status", merged.status);
+      if (merged.categoryId) params.set("categoryId", merged.categoryId);
+      if (merged.q) params.set("q", merged.q);
+      router.push(`?${params.toString()}`, { scroll: false });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [searchParams]
+  );
+
+  // Fetch tasks
+  const loadTasks = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetchTasks(filters);
+      setTasks(res.data);
+      setPagination(res.pagination);
+    } catch (err) {
+      addToast(err.message, "error");
+    } finally {
+      setLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  // Fetch analytics
+  const loadAnalytics = useCallback(async () => {
+    setAnalyticsLoading(true);
+    try {
+      const data = await fetchAnalytics();
+      setAnalytics(data);
+    } catch (err) {
+      addToast("Failed to load analytics", "error");
+    } finally {
+      setAnalyticsLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Fetch categories (once)
+  useEffect(() => {
+    fetchCategories()
+      .then(setCategories)
+      .catch(() => addToast("Failed to load categories", "error"));
+    loadAnalytics();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Fetch tasks when URL changes
+  useEffect(() => {
+    loadTasks();
+  }, [loadTasks]);
+
+  // ─── Optimistic Toggle ──────────────────────────────────────────────────
+  const handleToggle = async (task) => {
+    const newStatus = task.status === "COMPLETED" ? "PENDING" : "COMPLETED";
+
+    // Optimistic: update local state immediately
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === task.id ? { ...t, status: newStatus } : t
+      )
+    );
+
+    try {
+      await updateTask(task.id, { status: newStatus });
+      addToast(
+        `Task marked as ${newStatus.toLowerCase()}`,
+        "success"
+      );
+      loadAnalytics(); // Refresh analytics
+    } catch (err) {
+      // Rollback
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === task.id ? { ...t, status: task.status } : t
+        )
+      );
+      addToast(err.message, "error");
+    }
+  };
+
+  // ─── Optimistic Delete ──────────────────────────────────────────────────
+  const handleDelete = async (taskId) => {
+    // Optimistic: hide immediately
+    setDeletingIds((prev) => new Set(prev).add(taskId));
+
+    // Remove from local state after brief animation
+    const prevTasks = [...tasks];
+    setTimeout(() => {
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+    }, 250);
+
+    try {
+      await deleteTask(taskId);
+      addToast("Task deleted", "success");
+      setDeletingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(taskId);
+        return next;
+      });
+      loadAnalytics();
+      // If we deleted the last task on a page, go back one page
+      if (prevTasks.length === 1 && filters.page > 1) {
+        updateURL({ page: filters.page - 1 });
+      } else {
+        loadTasks();
+      }
+    } catch (err) {
+      // Rollback
+      setTasks(prevTasks);
+      setDeletingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(taskId);
+        return next;
+      });
+      addToast(err.message, "error");
+    }
+  };
+
+  // ─── Create Task ───────────────────────────────────────────────────────
+  const handleCreate = async (data) => {
+    await createTask(data);
+    addToast("Task created successfully!", "success");
+    loadTasks();
+    loadAnalytics();
+  };
+
+  // ─── Render ─────────────────────────────────────────────────────────────
+  return (
+    <div className="app-container">
+      <header className="app-header">
+        <h1>NexBex Task Tracker</h1>
+        <div className="app-header-actions">
+          <button className="btn btn-primary" onClick={() => setShowForm(true)}>
+            + New Task
+          </button>
+        </div>
+      </header>
+
+      <AnalyticsPanel analytics={analytics} loading={analyticsLoading} />
+
+      <FilterBar
+        filters={filters}
+        onFilterChange={updateURL}
+        categories={categories}
+      />
+
+      {loading ? (
+        <div className="task-list">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="skeleton skeleton-card" />
+          ))}
+        </div>
+      ) : tasks.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-icon">📋</div>
+          <h3>No tasks found</h3>
+          <p>
+            {filters.q || filters.status || filters.categoryId
+              ? "Try adjusting your filters or search terms."
+              : "Click \"+ New Task\" to create your first task."}
+          </p>
+        </div>
+      ) : (
+        <div className="task-list">
+          {tasks.map((task) => (
+            <TaskCard
+              key={task.id}
+              task={task}
+              onToggle={handleToggle}
+              onDelete={handleDelete}
+              deleting={deletingIds.has(task.id)}
+            />
+          ))}
+        </div>
+      )}
+
+      <Pagination
+        pagination={pagination}
+        onPageChange={(page) => updateURL({ page })}
+      />
+
+      {showForm && (
+        <TaskForm
+          categories={categories}
+          onSubmit={handleCreate}
+          onClose={() => setShowForm(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function Dashboard() {
+  return (
+    <Suspense fallback={
+      <div className="app-container">
+        <div className="skeleton skeleton-card" style={{ marginBottom: 16 }} />
+        <div className="skeleton skeleton-card" style={{ marginBottom: 16 }} />
+        <div className="skeleton skeleton-card" />
+      </div>
+    }>
+      <DashboardContent />
+    </Suspense>
+  );
+}
