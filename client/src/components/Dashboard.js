@@ -2,7 +2,7 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, useCallback, Suspense } from "react";
-import { fetchTasks, fetchAnalytics, fetchCategories, createTask, updateTask, deleteTask } from "@/lib/api";
+import { fetchTasks, fetchAnalytics, fetchCategories, createTask, updateTask, deleteTask, toggleSubTask } from "@/lib/api";
 import { useToast } from "@/components/ToastProvider";
 import AnalyticsPanel from "@/components/AnalyticsPanel";
 import FilterBar from "@/components/FilterBar";
@@ -121,6 +121,51 @@ function DashboardContent() {
     }
   };
 
+  // ─── Optimistic Subtask Toggle ───────────────────────────────────────────
+  const handleSubTaskToggle = async (taskId, subTask) => {
+    const newCompleted = !subTask.isCompleted;
+
+    // Optimistic: update local state immediately
+    setTasks((prev) =>
+      prev.map((t) => {
+        if (t.id !== taskId) return t;
+        const updatedSubTasks = t.subTasks.map((st) =>
+          st.id === subTask.id ? { ...st, isCompleted: newCompleted } : st
+        );
+        const totalSub = updatedSubTasks.length;
+        const completedSub = updatedSubTasks.filter((s) => s.isCompleted).length;
+        return {
+          ...t,
+          subTasks: updatedSubTasks,
+          subTaskCompletion: totalSub === 0 ? 100 : Math.round((completedSub / totalSub) * 100),
+        };
+      })
+    );
+
+    try {
+      await toggleSubTask(subTask.id);
+      loadAnalytics();
+    } catch (err) {
+      // Rollback
+      setTasks((prev) =>
+        prev.map((t) => {
+          if (t.id !== taskId) return t;
+          const rolledBack = t.subTasks.map((st) =>
+            st.id === subTask.id ? { ...st, isCompleted: subTask.isCompleted } : st
+          );
+          const totalSub = rolledBack.length;
+          const completedSub = rolledBack.filter((s) => s.isCompleted).length;
+          return {
+            ...t,
+            subTasks: rolledBack,
+            subTaskCompletion: totalSub === 0 ? 100 : Math.round((completedSub / totalSub) * 100),
+          };
+        })
+      );
+      addToast(err.message, "error");
+    }
+  };
+
   // ─── Optimistic Delete ──────────────────────────────────────────────────
   const handleDelete = async (taskId) => {
     // Optimistic: hide immediately
@@ -211,6 +256,7 @@ function DashboardContent() {
               task={task}
               onToggle={handleToggle}
               onDelete={handleDelete}
+              onSubTaskToggle={handleSubTaskToggle}
               deleting={deletingIds.has(task.id)}
             />
           ))}

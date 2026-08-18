@@ -831,6 +831,15 @@ input, select, textarea {
   gap: var(--space-sm);
   font-size: 0.8rem;
   color: var(--text-secondary);
+  transition: color 0.2s;
+}
+
+.subtask-item.clickable {
+  cursor: pointer;
+}
+
+.subtask-item.clickable:hover {
+  color: var(--text-primary);
 }
 
 .subtask-item .subtask-check {

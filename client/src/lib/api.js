@@ -61,3 +61,15 @@ export async function deleteTask(id) {
   }
   return res.json();
 }
+
+export async function toggleSubTask(subTaskId) {
+  const res = await fetch(`${API_BASE}/tasks/subtasks/${subTaskId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || err.message || "Failed to toggle subtask");
+  }
+  return res.json();
+}

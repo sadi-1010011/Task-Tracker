@@ -319,6 +319,43 @@ router.delete("/:id", async (req, res, next) => {
   }
 });
 
+// ─── PATCH /api/tasks/subtasks/:subTaskId ───────────────────────────────────
+// Toggles the isCompleted field of a subtask and returns the updated subtask.
+router.patch("/subtasks/:subTaskId", async (req, res, next) => {
+  try {
+    const subTaskId = parseInt(req.params.subTaskId);
+    if (isNaN(subTaskId)) {
+      return res.status(400).json({ error: "Invalid subtask ID." });
+    }
+
+    // Find the subtask first
+    const existing = await prisma.subTask.findUnique({
+      where: { id: subTaskId },
+    });
+    if (!existing) {
+      return res.status(404).json({ error: "Subtask not found." });
+    }
+
+    // Toggle isCompleted and log within a transaction
+    const [updated] = await prisma.$transaction([
+      prisma.subTask.update({
+        where: { id: subTaskId },
+        data: { isCompleted: !existing.isCompleted },
+      }),
+      prisma.auditLog.create({
+        data: {
+          action: "UPDATED",
+          taskId: existing.taskId,
+        },
+      }),
+    ]);
+
+    res.json(updated);
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ─── GET /api/categories ────────────────────────────────────────────────────
 router.get("/categories", async (_req, res, next) => {
   try {

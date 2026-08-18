@@ -1,6 +1,6 @@
 "use client";
 
-export default function TaskCard({ task, onToggle, onDelete, deleting }) {
+export default function TaskCard({ task, onToggle, onDelete, onSubTaskToggle, deleting }) {
   const isCompleted = task.status === "COMPLETED";
 
   return (
@@ -58,7 +58,17 @@ export default function TaskCard({ task, onToggle, onDelete, deleting }) {
             {task.subTasks.map((st) => (
               <div
                 key={st.id}
-                className={`subtask-item ${st.isCompleted ? "done-text" : ""}`}
+                className={`subtask-item clickable ${st.isCompleted ? "done-text" : ""}`}
+                onClick={() => onSubTaskToggle(task.id, st)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onSubTaskToggle(task.id, st);
+                  }
+                }}
+                title={st.isCompleted ? "Mark as incomplete" : "Mark as complete"}
               >
                 <span className={`subtask-check ${st.isCompleted ? "done" : ""}`} />
                 {st.title}
