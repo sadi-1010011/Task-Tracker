@@ -15,7 +15,7 @@ export default function TaskCard({ task, onToggle, onDelete, onSubTaskToggle, de
       <div className="task-card-body">
         <div className="task-card-header">
           <span className={`task-card-title ${isCompleted ? "completed-text" : ""}`}>
-            {task.title}
+            {typeof task.title === 'object' ? JSON.stringify(task.title) : task.title}
           </span>
           <span className={`badge badge-${task.priority.toLowerCase()}`}>
             {task.priority}
@@ -26,7 +26,9 @@ export default function TaskCard({ task, onToggle, onDelete, onSubTaskToggle, de
         </div>
 
         {task.description && (
-          <p className="task-card-description">{task.description}</p>
+          <p className="task-card-description">
+            {typeof task.description === 'object' ? JSON.stringify(task.description) : task.description}
+          </p>
         )}
 
         <div className="task-card-meta">
@@ -71,7 +73,7 @@ export default function TaskCard({ task, onToggle, onDelete, onSubTaskToggle, de
                 title={st.isCompleted ? "Mark as incomplete" : "Mark as complete"}
               >
                 <span className={`subtask-check ${st.isCompleted ? "done" : ""}`} />
-                {st.title}
+                {typeof st.title === 'object' ? JSON.stringify(st.title) : st.title}
               </div>
             ))}
           </div>
@@ -80,12 +82,13 @@ export default function TaskCard({ task, onToggle, onDelete, onSubTaskToggle, de
 
       <div className="task-card-actions">
         <button
-          className="btn btn-danger btn-sm"
+          className="btn btn-danger btn-sm task-delete-btn"
           onClick={() => onDelete(task.id)}
           disabled={deleting}
           title="Delete task"
         >
-          ✕ Delete
+          <span className="delete-icon">🗑️</span>
+          <span className="delete-text">Delete</span>
         </button>
       </div>
     </div>

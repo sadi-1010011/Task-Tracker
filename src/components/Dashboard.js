@@ -23,6 +23,7 @@ function DashboardContent() {
   const [loading, setLoading] = useState(true);
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
   const [deletingIds, setDeletingIds] = useState(new Set());
 
   // Read filters from URL
@@ -96,12 +97,29 @@ function DashboardContent() {
   const handleToggle = async (task) => {
     const newStatus = task.status === "COMPLETED" ? "PENDING" : "COMPLETED";
 
+    // Store previous states for rollback
+    const previousTasks = [...tasks];
+    const previousAnalytics = analytics;
+
     // Optimistic: update local state immediately
     setTasks((prev) =>
       prev.map((t) =>
         t.id === task.id ? { ...t, status: newStatus } : t
       )
     );
+
+    setAnalytics((prev) => {
+      if (!prev) return prev;
+      const statusCounts = { ...prev.statusCounts };
+      if (newStatus === "COMPLETED") {
+        statusCounts.COMPLETED = (statusCounts.COMPLETED || 0) + 1;
+        statusCounts.PENDING = Math.max(0, (statusCounts.PENDING || 0) - 1);
+      } else {
+        statusCounts.PENDING = (statusCounts.PENDING || 0) + 1;
+        statusCounts.COMPLETED = Math.max(0, (statusCounts.COMPLETED || 0) - 1);
+      }
+      return { ...prev, statusCounts };
+    });
 
     try {
       await updateTask(task.id, { status: newStatus });
@@ -112,11 +130,8 @@ function DashboardContent() {
       loadAnalytics(); // Refresh analytics
     } catch (err) {
       // Rollback
-      setTasks((prev) =>
-        prev.map((t) =>
-          t.id === task.id ? { ...t, status: task.status } : t
-        )
-      );
+      setTasks(previousTasks);
+      setAnalytics(previousAnalytics);
       addToast(err.message, "error");
     }
   };
@@ -124,6 +139,10 @@ function DashboardContent() {
   // ─── Optimistic Subtask Toggle ───────────────────────────────────────────
   const handleSubTaskToggle = async (taskId, subTask) => {
     const newCompleted = !subTask.isCompleted;
+
+    // Store previous states for rollback
+    const previousTasks = [...tasks];
+    const previousAnalytics = analytics;
 
     // Optimistic: update local state immediately
     setTasks((prev) =>
@@ -142,40 +161,78 @@ function DashboardContent() {
       })
     );
 
+    setAnalytics((prev) => {
+      if (!prev || !prev.subTaskMetrics) return prev;
+      const subTaskMetrics = { ...prev.subTaskMetrics };
+      if (newCompleted) {
+        subTaskMetrics.completed = (subTaskMetrics.completed || 0) + 1;
+      } else {
+        subTaskMetrics.completed = Math.max(0, (subTaskMetrics.completed || 0) - 1);
+      }
+      subTaskMetrics.completionRate = subTaskMetrics.total ? Math.round((subTaskMetrics.completed / subTaskMetrics.total) * 100) : 0;
+      return { ...prev, subTaskMetrics };
+    });
+
     try {
       await toggleSubTask(subTask.id);
       loadAnalytics();
     } catch (err) {
       // Rollback
-      setTasks((prev) =>
-        prev.map((t) => {
-          if (t.id !== taskId) return t;
-          const rolledBack = t.subTasks.map((st) =>
-            st.id === subTask.id ? { ...st, isCompleted: subTask.isCompleted } : st
-          );
-          const totalSub = rolledBack.length;
-          const completedSub = rolledBack.filter((s) => s.isCompleted).length;
-          return {
-            ...t,
-            subTasks: rolledBack,
-            subTaskCompletion: totalSub === 0 ? 100 : Math.round((completedSub / totalSub) * 100),
-          };
-        })
-      );
+      setTasks(previousTasks);
+      setAnalytics(previousAnalytics);
       addToast(err.message, "error");
     }
   };
 
   // ─── Optimistic Delete ──────────────────────────────────────────────────
   const handleDelete = async (taskId) => {
+    // Store previous states for rollback
+    const prevTasks = [...tasks];
+    const previousAnalytics = analytics;
+
+    // Find the task being deleted to adjust analytics
+    const taskToDelete = tasks.find(t => t.id === taskId);
+
     // Optimistic: hide immediately
     setDeletingIds((prev) => new Set(prev).add(taskId));
 
     // Remove from local state after brief animation
-    const prevTasks = [...tasks];
     setTimeout(() => {
       setTasks((prev) => prev.filter((t) => t.id !== taskId));
     }, 250);
+
+    if (taskToDelete) {
+      setAnalytics((prev) => {
+        if (!prev) return prev;
+        
+        const statusCounts = { ...prev.statusCounts };
+        if (taskToDelete.status === "COMPLETED") {
+            statusCounts.COMPLETED = Math.max(0, (statusCounts.COMPLETED || 0) - 1);
+        } else {
+            statusCounts.PENDING = Math.max(0, (statusCounts.PENDING || 0) - 1);
+        }
+        
+        const priorityCounts = { ...prev.priorityCounts };
+        if (taskToDelete.priority) {
+            priorityCounts[taskToDelete.priority] = Math.max(0, (priorityCounts[taskToDelete.priority] || 0) - 1);
+        }
+        
+        const subTaskMetrics = { ...prev.subTaskMetrics };
+        if (taskToDelete.subTasks) {
+            subTaskMetrics.total = Math.max(0, (subTaskMetrics.total || 0) - taskToDelete.subTasks.length);
+            subTaskMetrics.completed = Math.max(0, (subTaskMetrics.completed || 0) - taskToDelete.subTasks.filter(s => s.isCompleted).length);
+            subTaskMetrics.completionRate = subTaskMetrics.total ? Math.round((subTaskMetrics.completed / subTaskMetrics.total) * 100) : 0;
+        }
+
+        return { 
+          ...prev, 
+          totalTasks: Math.max(0, (prev.totalTasks || 0) - 1),
+          statusCounts,
+          priorityCounts,
+          subTaskMetrics
+        };
+      });
+    }
 
     try {
       await deleteTask(taskId);
@@ -195,6 +252,7 @@ function DashboardContent() {
     } catch (err) {
       // Rollback
       setTasks(prevTasks);
+      setAnalytics(previousAnalytics);
       setDeletingIds((prev) => {
         const next = new Set(prev);
         next.delete(taskId);
@@ -215,22 +273,40 @@ function DashboardContent() {
   // ─── Render ─────────────────────────────────────────────────────────────
   return (
     <div className="app-container">
-      <header className="app-header">
-        <h1>NexBex Task Tracker</h1>
-        <div className="app-header-actions">
-          <button className="btn btn-primary" onClick={() => setShowForm(true)}>
-            + New Task
-          </button>
+      <div className="sticky-top">
+        <header className="app-header">
+          <h1>Taskooli</h1>
+          <div className="app-header-actions">
+            <button 
+              className="btn btn-ghost btn-icon search-toggle-btn" 
+              onClick={() => setShowSearch(prev => !prev)}
+              aria-label="Toggle search and filters"
+              title="Toggle search and filters"
+            >
+              🔍
+              {(filters.q || filters.status || filters.categoryId) && (
+                <span className="filter-active-dot" />
+              )}
+            </button>
+            <button className="btn btn-primary" onClick={() => setShowForm(true)}>
+              + New Task
+            </button>
+          </div>
+        </header>
+
+        <AnalyticsPanel analytics={analytics} loading={analyticsLoading} />
+      </div>
+
+      <div className={`filter-bar-container ${showSearch ? 'open' : 'closed'}`}>
+        <div className="filter-bar-wrapper">
+          <FilterBar
+            filters={filters}
+            onFilterChange={updateURL}
+            categories={categories}
+            isOpen={showSearch}
+          />
         </div>
-      </header>
-
-      <AnalyticsPanel analytics={analytics} loading={analyticsLoading} />
-
-      <FilterBar
-        filters={filters}
-        onFilterChange={updateURL}
-        categories={categories}
-      />
+      </div>
 
       {loading ? (
         <div className="task-list">

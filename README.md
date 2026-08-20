@@ -1,154 +1,36 @@
-# NexBex Task Tracker
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-An advanced **Task Management & Analytics** system built with **Express.js**, **Prisma ORM** (MySQL), and **Next.js**.
+## Getting Started
 
-![Stack](https://img.shields.io/badge/Express.js-4.x-green) ![Stack](https://img.shields.io/badge/Prisma-6.x-blue) ![Stack](https://img.shields.io/badge/Next.js-15.x-black) ![Stack](https://img.shields.io/badge/MySQL-8.x-orange)
-
----
-
-## Features
-
-- **Relational Database** — Category, Task, SubTask, AuditLog models with Prisma ORM
-- **RESTful API** — Full CRUD with pagination, filtering, search, and analytics aggregations
-- **Rate Limiting** — Custom middleware (5 POST requests/IP/minute)
-- **Prisma Transactions** — Atomic create/update/delete with audit logging
-- **Dashboard** — Real-time analytics, task cards, filters, and pagination
-- **URL Sync** — All filters, search, and pagination sync with browser URL search params
-- **Optimistic UI** — Instant status toggles and deletions with error rollback
-- **Debounced Search** — 300ms debounce on title search
-- **Dynamic Sub-tasks** — Add/remove sub-task rows in the task creation form
-- **Premium Dark UI** — Glassmorphism cards, shimmer skeletons, toast notifications, micro-animations
-
----
-
-## Prerequisites
-
-- **Node.js** ≥ 18
-- **MySQL** ≥ 8.0
-- **npm** ≥ 9
-
----
-
-## Setup
-
-### 1. Clone & Install
+First, run the development server:
 
 ```bash
-git clone <repo-url>
-cd nexbex-task-tracker
-
-# Install server dependencies
-cd server
-npm install
-
-# Install client dependencies
-cd ../client
-npm install
-```
-
-### 2. Environment Variables
-
-Copy the example env and update credentials:
-
-```bash
-cp server/.env.example server/.env
-```
-
-Edit `server/.env`:
-
-```env
-DATABASE_URL="mysql://root:YOUR_PASSWORD@localhost:3306/nexbex_db"
-PORT=4000
-```
-
-> Make sure the MySQL database `nexbex_db` exists before running migrations.
-
-### 3. Database Setup
-
-```bash
-cd server
-
-# Run Prisma migrations
-npx prisma migrate dev
-
-# Seed sample data (3 categories, 10 tasks with sub-tasks)
-npx prisma db seed
-```
- 
-### 4. Run the Application
-
-**Terminal 1 — Backend (port 4000):**
-
-```bash
-cd server
 npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
 ```
 
-**Terminal 2 — Frontend (port 3000):**
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-```bash
-cd client
-npm run dev
-```
+You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
----
+## Learn More
 
-## API Endpoints
+To learn more about Next.js, take a look at the following resources:
 
-| Method   | Endpoint               | Description                                           |
-| -------- | ---------------------- | ----------------------------------------------------- |
-| `GET`    | `/api/tasks`           | List tasks (pagination, filter, search)               |
-| `GET`    | `/api/tasks/analytics` | Aggregate metrics by status/priority                  |
-| `GET`    | `/api/tasks/categories`| List all categories                                   |
-| `POST`   | `/api/tasks`           | Create task + sub-tasks + audit log (rate limited)    |
-| `PATCH`  | `/api/tasks/:id`       | Update task + sub-tasks + audit log                   |
-| `DELETE` | `/api/tasks/:id`       | Delete task atomically + audit log                    |
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
-### Query Parameters (GET /api/tasks)
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-| Param        | Type   | Description                    |
-| ------------ | ------ | ------------------------------ |
-| `page`       | number | Page number (default: 1)       |
-| `limit`      | number | Items per page (default: 10)   |
-| `status`     | string | `PENDING` or `COMPLETED`       |
-| `categoryId` | number | Filter by category ID          |
-| `q`          | string | Search by title (contains)     |
+## Deploy on Vercel
 
----
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
-## Project Structure
-
-```
-nexbex-task-tracker/
-├── server/
-│   ├── prisma/
-│   │   ├── schema.prisma      # Database models & enums
-│   │   ├── seed.js             # Sample data seeder
-│   │   └── migrations/         # Auto-generated migrations
-│   ├── src/
-│   │   ├── index.js            # Express server entry point
-│   │   ├── routes/tasks.js     # All API routes
-│   │   ├── middleware/rateLimiter.js
-│   │   └── lib/prisma.js       # Prisma client singleton
-│   ├── .env / .env.example
-│   └── package.json
-├── client/
-│   ├── src/
-│   │   ├── app/
-│   │   │   ├── layout.js       # Root layout with ToastProvider
-│   │   │   ├── page.js         # Dashboard page
-│   │   │   └── globals.css     # Design system (dark theme)
-│   │   ├── components/
-│   │   │   ├── Dashboard.js    # Main dashboard with URL sync
-│   │   │   ├── AnalyticsPanel.js
-│   │   │   ├── FilterBar.js    # Debounced search + filters
-│   │   │   ├── TaskCard.js     # Optimistic toggle & delete
-│   │   │   ├── TaskForm.js     # Modal with dynamic sub-tasks
-│   │   │   ├── Pagination.js
-│   │   │   └── ToastProvider.js
-│   │   └── lib/api.js          # API client utilities
-│   └── package.json
-└── README.md
-```
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

@@ -101,7 +101,7 @@ export default function TaskForm({ categories, onSubmit, onClose }) {
               />
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "var(--space-md)" }}>
+            <div className="task-form-grid">
               <div className="form-group">
                 <label className="form-label">Category *</label>
                 <select
@@ -127,6 +127,7 @@ export default function TaskForm({ categories, onSubmit, onClose }) {
                   <option value="LOW">Low</option>
                   <option value="MEDIUM">Medium</option>
                   <option value="HIGH">High</option>
+                  <option value="URGENT">Urgent</option>
                 </select>
               </div>
 
@@ -148,11 +149,21 @@ export default function TaskForm({ categories, onSubmit, onClose }) {
               {subTasks.map((st, index) => (
                 <div key={index} className="subtask-row">
                   <input
+                    id={`subtask-input-${index}`}
                     type="text"
                     className="form-input"
                     placeholder={`Sub-task ${index + 1}...`}
                     value={st.title}
                     onChange={(e) => updateSubTask(index, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addSubTask();
+                        setTimeout(() => {
+                          document.getElementById(`subtask-input-${index + 1}`)?.focus();
+                        }, 50);
+                      }
+                    }}
                   />
                   {subTasks.length > 1 && (
                     <button

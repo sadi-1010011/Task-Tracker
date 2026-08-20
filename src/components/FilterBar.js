@@ -6,14 +6,23 @@ export default function FilterBar({
   filters,
   onFilterChange,
   categories,
+  isOpen,
 }) {
   const [searchValue, setSearchValue] = useState(filters.q || "");
   const debounceRef = useRef(null);
+  const inputRef = useRef(null);
 
   // Sync external filter changes back to input
   useEffect(() => {
     setSearchValue(filters.q || "");
   }, [filters.q]);
+
+  // Focus input when the search bar is toggled open
+  useEffect(() => {
+    if (isOpen && inputRef.current) {
+      setTimeout(() => inputRef.current.focus(), 50);
+    }
+  }, [isOpen]);
 
   const handleSearch = (value) => {
     setSearchValue(value);
@@ -28,6 +37,7 @@ export default function FilterBar({
       <div className="search-wrapper">
         <span className="search-icon">🔍</span>
         <input
+          ref={inputRef}
           type="text"
           className="form-input"
           placeholder="Search tasks..."
