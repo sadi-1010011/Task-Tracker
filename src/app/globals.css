@@ -847,8 +847,9 @@ textarea {
   gap: var(--space-sm);
   flex-shrink: 0;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity var(--transition-fast);
+  transition: opacity var(--transition-fast), visibility var(--transition-fast);
 }
 
 .task-delete-btn {
@@ -867,6 +868,7 @@ textarea {
 .task-card:active .task-card-actions,
 .task-card:focus-within .task-card-actions {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 
@@ -877,6 +879,7 @@ textarea {
     right: auto;
     width: auto;
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
   }
 
