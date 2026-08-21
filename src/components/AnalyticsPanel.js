@@ -1,9 +1,6 @@
 "use client";
 
-import { useState } from "react";
-
-export default function AnalyticsPanel({ analytics, loading }) {
-  const [expanded, setExpanded] = useState(false);
+export default function AnalyticsPanel({ analytics, loading, expanded, onToggleExpanded }) {
 
   if (loading) {
     return (
@@ -63,7 +60,7 @@ export default function AnalyticsPanel({ analytics, loading }) {
       {/* Mobile-only collapsible summary bar */}
       <button
         className="analytics-summary-toggle"
-        onClick={() => setExpanded((prev) => !prev)}
+        onClick={onToggleExpanded}
         aria-expanded={expanded}
         aria-label="Toggle analytics details"
       >

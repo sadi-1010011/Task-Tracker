@@ -9,6 +9,7 @@ import FilterBar from "@/components/FilterBar";
 import TaskCard from "@/components/TaskCard";
 import TaskForm from "@/components/TaskForm";
 import Pagination from "@/components/Pagination";
+import ThemeToggle from "@/components/ThemeToggle";
 
 function DashboardContent() {
   const searchParams = useSearchParams();
@@ -24,6 +25,17 @@ function DashboardContent() {
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
+  const [analyticsExpanded, setAnalyticsExpanded] = useState(false);
+
+  const handleToggleSearch = () => {
+    if (!showSearch && analyticsExpanded) {
+      setAnalyticsExpanded(false);
+      // Wait for AnalyticsPanel collapse animation (400ms) to complete before showing search
+      setTimeout(() => setShowSearch(true), 400);
+    } else {
+      setShowSearch(prev => !prev);
+    }
+  };
   const [deletingIds, setDeletingIds] = useState(new Set());
 
   // Read filters from URL
@@ -275,11 +287,12 @@ function DashboardContent() {
     <div className="app-container">
       <div className="sticky-top">
         <header className="app-header">
-          <h1>Taskooli</h1>
+          <h1 onClick={() => window.location.reload()} style={{ cursor: 'pointer' }}>Taskooli</h1>
           <div className="app-header-actions">
+            <ThemeToggle />
             <button 
               className="btn btn-ghost btn-icon search-toggle-btn" 
-              onClick={() => setShowSearch(prev => !prev)}
+              onClick={handleToggleSearch}
               aria-label="Toggle search and filters"
               title="Toggle search and filters"
             >
@@ -294,7 +307,12 @@ function DashboardContent() {
           </div>
         </header>
 
-        <AnalyticsPanel analytics={analytics} loading={analyticsLoading} />
+        <AnalyticsPanel 
+          analytics={analytics} 
+          loading={analyticsLoading} 
+          expanded={analyticsExpanded}
+          onToggleExpanded={() => setAnalyticsExpanded(prev => !prev)}
+        />
       </div>
 
       <div className={`filter-bar-container ${showSearch ? 'open' : 'closed'}`}>

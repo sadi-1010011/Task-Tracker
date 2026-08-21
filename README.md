@@ -5,6 +5,7 @@ A modern, fast, and responsive Task Tracker application built with Next.js and R
 ## Features
 
 - **Task Management**: Create, view, update, and delete tasks easily.
+- **Dark/Light Mode**: Seamlessly toggle between beautiful dark and light themes with preference persistence.
 - **PWA Support**: Built-in Service Worker (`sw.js`) for offline support and installability.
 - **Responsive Design**: Works seamlessly across desktops, tablets, and mobile devices.
 - **Modern Tech Stack**: Powered by the latest features in Next.js and React.
