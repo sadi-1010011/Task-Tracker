@@ -4,7 +4,7 @@ export default function TaskCard({ task, onToggle, onDelete, onSubTaskToggle, de
   const isCompleted = task.status === "COMPLETED";
 
   return (
-    <div className={`glass-card task-card ${deleting ? "deleting" : ""}`}>
+    <div className={`glass-card task-card ${deleting ? "deleting" : ""}`} tabIndex={0}>
       <button
         className={`task-card-toggle ${isCompleted ? "completed" : ""}`}
         onClick={() => onToggle(task)}
@@ -78,18 +78,25 @@ export default function TaskCard({ task, onToggle, onDelete, onSubTaskToggle, de
             ))}
           </div>
         )}
-      </div>
 
-      <div className="task-card-actions">
-        <button
-          className="btn btn-danger btn-sm task-delete-btn"
-          onClick={() => onDelete(task.id)}
-          disabled={deleting}
-          title="Delete task"
-        >
-          <span className="delete-icon">🗑️</span>
-          <span className="delete-text">Delete</span>
-        </button>
+        <div className="task-card-footer-wrapper">
+          <div className="task-card-footer-inner">
+            <div className="task-card-timestamp" style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+              {task.createdAt && `Created: ${new Date(task.createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', hour12: true })}`}
+            </div>
+            <div className="task-card-actions" style={{ position: 'relative', top: 'auto', right: 'auto' }}>
+              <button
+                className="btn btn-danger btn-sm task-delete-btn"
+                onClick={() => onDelete(task.id)}
+                disabled={deleting}
+                title="Delete task"
+              >
+                <span className="delete-icon">🗑️</span>
+                <span className="delete-text">Delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

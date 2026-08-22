@@ -1291,3 +1291,67 @@ textarea {
 }
 
 /* ─── Responsive Adjustments Completed ─────────────────────────────────────────── */
+/* ─── Task Card Footer Animation ─────────────────────────────────────────── */
+.task-card-footer-wrapper {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 300ms ease, opacity 300ms ease, margin-top 300ms ease;
+  opacity: 0;
+  margin-top: 0;
+}
+
+.task-card:hover .task-card-footer-wrapper,
+.task-card.expanded .task-card-footer-wrapper,
+.task-card:focus-within .task-card-footer-wrapper {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 12px;
+}
+
+.task-card-footer-inner {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* ─── Task Card Fade-In Animation ────────────────────────────────────────── */
+@keyframes taskFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.task-card {
+  animation: taskFadeIn 350ms ease both;
+}
+
+.task-list .task-card:nth-child(1) { animation-delay: 0ms; }
+.task-list .task-card:nth-child(2) { animation-delay: 50ms; }
+.task-list .task-card:nth-child(3) { animation-delay: 100ms; }
+.task-list .task-card:nth-child(4) { animation-delay: 150ms; }
+.task-list .task-card:nth-child(5) { animation-delay: 200ms; }
+.task-list .task-card:nth-child(6) { animation-delay: 250ms; }
+
+/* ─── Filter Clear Button ────────────────────────────────────────────────── */
+.filter-clear-btn {
+  color: var(--accent-rose);
+  border-color: rgba(244, 63, 94, 0.2);
+  white-space: nowrap;
+}
+
+.filter-clear-btn:hover:not(:disabled) {
+  background: rgba(244, 63, 94, 0.1);
+}
+
+.filter-clear-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
+}

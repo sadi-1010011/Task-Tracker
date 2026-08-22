@@ -42,6 +42,7 @@ function DashboardContent() {
   const filters = {
     page: parseInt(searchParams.get("page")) || 1,
     status: searchParams.get("status") || undefined,
+    priority: searchParams.get("priority") || undefined,
     categoryId: searchParams.get("categoryId") || undefined,
     q: searchParams.get("q") || undefined,
     limit: 6,
@@ -54,6 +55,7 @@ function DashboardContent() {
       const params = new URLSearchParams();
       if (merged.page && merged.page > 1) params.set("page", String(merged.page));
       if (merged.status) params.set("status", merged.status);
+      if (merged.priority) params.set("priority", merged.priority);
       if (merged.categoryId) params.set("categoryId", merged.categoryId);
       if (merged.q) params.set("q", merged.q);
       router.push(`?${params.toString()}`, { scroll: false });
@@ -109,6 +111,18 @@ function DashboardContent() {
   const handleToggle = async (task) => {
     const newStatus = task.status === "COMPLETED" ? "PENDING" : "COMPLETED";
 
+    let updatedSubTasks = task.subTasks;
+    let newSubTaskCompletion = task.subTaskCompletion;
+    let newlyCompletedSubtasks = 0;
+
+    if (newStatus === "COMPLETED" && task.subTasks && task.subTasks.length > 0) {
+      updatedSubTasks = task.subTasks.map(st => {
+        if (!st.isCompleted) newlyCompletedSubtasks++;
+        return { ...st, isCompleted: true };
+      });
+      newSubTaskCompletion = 100;
+    }
+
     // Store previous states for rollback
     const previousTasks = [...tasks];
     const previousAnalytics = analytics;
@@ -116,7 +130,7 @@ function DashboardContent() {
     // Optimistic: update local state immediately
     setTasks((prev) =>
       prev.map((t) =>
-        t.id === task.id ? { ...t, status: newStatus } : t
+        t.id === task.id ? { ...t, status: newStatus, subTasks: updatedSubTasks, subTaskCompletion: newSubTaskCompletion } : t
       )
     );
 
@@ -130,11 +144,21 @@ function DashboardContent() {
         statusCounts.PENDING = (statusCounts.PENDING || 0) + 1;
         statusCounts.COMPLETED = Math.max(0, (statusCounts.COMPLETED || 0) - 1);
       }
-      return { ...prev, statusCounts };
+      
+      const subTaskMetrics = { ...prev.subTaskMetrics };
+      if (newlyCompletedSubtasks > 0) {
+        subTaskMetrics.completed = (subTaskMetrics.completed || 0) + newlyCompletedSubtasks;
+        subTaskMetrics.completionRate = subTaskMetrics.total ? Math.round((subTaskMetrics.completed / subTaskMetrics.total) * 100) : 0;
+      }
+      
+      return { ...prev, statusCounts, subTaskMetrics };
     });
 
     try {
-      await updateTask(task.id, { status: newStatus });
+      await updateTask(task.id, { 
+        status: newStatus, 
+        ...(newlyCompletedSubtasks > 0 ? { subTasks: updatedSubTasks, subTaskCompletion: newSubTaskCompletion } : {}) 
+      });
       addToast(
         `Task marked as ${newStatus.toLowerCase()}`,
         "success"
@@ -150,7 +174,23 @@ function DashboardContent() {
 
   // ─── Optimistic Subtask Toggle ───────────────────────────────────────────
   const handleSubTaskToggle = async (taskId, subTask) => {
+    const task = tasks.find(t => t.id === taskId);
+    if (!task) return;
+    
     const newCompleted = !subTask.isCompleted;
+    
+    const updatedSubTasks = task.subTasks.map((st) =>
+      st.id === subTask.id ? { ...st, isCompleted: newCompleted } : st
+    );
+    const totalSub = updatedSubTasks.length;
+    const completedSub = updatedSubTasks.filter((s) => s.isCompleted).length;
+    
+    let newStatus = task.status;
+    if (totalSub > 0 && completedSub === totalSub) {
+      newStatus = "COMPLETED";
+    } else if (task.status === "COMPLETED" && completedSub < totalSub) {
+      newStatus = "PENDING";
+    }
 
     // Store previous states for rollback
     const previousTasks = [...tasks];
@@ -160,13 +200,9 @@ function DashboardContent() {
     setTasks((prev) =>
       prev.map((t) => {
         if (t.id !== taskId) return t;
-        const updatedSubTasks = t.subTasks.map((st) =>
-          st.id === subTask.id ? { ...st, isCompleted: newCompleted } : st
-        );
-        const totalSub = updatedSubTasks.length;
-        const completedSub = updatedSubTasks.filter((s) => s.isCompleted).length;
         return {
           ...t,
+          status: newStatus,
           subTasks: updatedSubTasks,
           subTaskCompletion: totalSub === 0 ? 100 : Math.round((completedSub / totalSub) * 100),
         };
@@ -174,15 +210,28 @@ function DashboardContent() {
     );
 
     setAnalytics((prev) => {
-      if (!prev || !prev.subTaskMetrics) return prev;
-      const subTaskMetrics = { ...prev.subTaskMetrics };
+      if (!prev) return prev;
+      
+      const subTaskMetrics = { ...(prev.subTaskMetrics || {}) };
       if (newCompleted) {
         subTaskMetrics.completed = (subTaskMetrics.completed || 0) + 1;
       } else {
         subTaskMetrics.completed = Math.max(0, (subTaskMetrics.completed || 0) - 1);
       }
       subTaskMetrics.completionRate = subTaskMetrics.total ? Math.round((subTaskMetrics.completed / subTaskMetrics.total) * 100) : 0;
-      return { ...prev, subTaskMetrics };
+      
+      const statusCounts = { ...(prev.statusCounts || {}) };
+      if (newStatus !== task.status) {
+        if (newStatus === "COMPLETED") {
+          statusCounts.COMPLETED = (statusCounts.COMPLETED || 0) + 1;
+          statusCounts.PENDING = Math.max(0, (statusCounts.PENDING || 0) - 1);
+        } else {
+          statusCounts.PENDING = (statusCounts.PENDING || 0) + 1;
+          statusCounts.COMPLETED = Math.max(0, (statusCounts.COMPLETED || 0) - 1);
+        }
+      }
+      
+      return { ...prev, subTaskMetrics, statusCounts };
     });
 
     try {
@@ -297,7 +346,7 @@ function DashboardContent() {
               title="Toggle search and filters"
             >
               🔍
-              {(filters.q || filters.status || filters.categoryId) && (
+              {(filters.q || filters.status || filters.categoryId || filters.priority) && (
                 <span className="filter-active-dot" />
               )}
             </button>
@@ -312,6 +361,18 @@ function DashboardContent() {
           loading={analyticsLoading} 
           expanded={analyticsExpanded}
           onToggleExpanded={() => setAnalyticsExpanded(prev => !prev)}
+          onCardClick={(filter) => {
+            const isMobile = window.innerWidth < 768;
+            const newFilter = { status: undefined, priority: undefined, categoryId: undefined, q: undefined, page: 1, ...filter };
+            if (isMobile) {
+              // Collapse analytics panel first, then apply filter after animation
+              setAnalyticsExpanded(false);
+              setTimeout(() => updateURL(newFilter), 400);
+            } else {
+              setShowSearch(true);
+              updateURL(newFilter);
+            }
+          }}
         />
       </div>
 

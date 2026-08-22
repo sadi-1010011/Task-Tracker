@@ -4,10 +4,13 @@ A modern, fast, and responsive Task Tracker application built with Next.js and R
 
 ## Features
 
-- **Task Management**: Create, view, update, and delete tasks easily.
+- **Task Management**: Create, view, update, and delete tasks easily. Subtasks now support smart auto-completion cascading logic.
+- **Interactive Analytics**: Monitor your progress with an interactive dashboard panel that acts as quick filters for your task list.
+- **Advanced Filtering**: Filter tasks by status, priority, category, and search text. 
 - **Dark/Light Mode**: Seamlessly toggle between beautiful dark and light themes with preference persistence.
+- **Smooth Animations**: Enjoy a polished UI with smooth CSS transitions and task card fade-in effects.
 - **PWA Support**: Built-in Service Worker (`sw.js`) for offline support and installability.
-- **Responsive Design**: Works seamlessly across desktops, tablets, and mobile devices.
+- **Responsive Design**: Works seamlessly across desktops, tablets, and mobile devices with optimized mobile UX.
 - **Modern Tech Stack**: Powered by the latest features in Next.js and React.
 
 ## Tech Stack

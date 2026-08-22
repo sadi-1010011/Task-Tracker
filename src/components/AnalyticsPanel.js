@@ -1,6 +1,6 @@
 "use client";
 
-export default function AnalyticsPanel({ analytics, loading, expanded, onToggleExpanded }) {
+export default function AnalyticsPanel({ analytics, loading, expanded, onToggleExpanded, onCardClick }) {
 
   if (loading) {
     return (
@@ -25,25 +25,29 @@ export default function AnalyticsPanel({ analytics, loading, expanded, onToggleE
       label: "Total Tasks",
       value: analytics.totalTasks,
       accent: "accent-indigo",
-      detail: "All tasks in the system",
+      detail: "All tasks",
+      filter: {},
     },
     {
       label: "Completed",
       value: analytics.statusCounts?.COMPLETED || 0,
       accent: "accent-emerald",
       detail: `${completionRate}% completion rate`,
+      filter: { status: "COMPLETED" },
     },
     {
       label: "Pending",
       value: analytics.statusCounts?.PENDING || 0,
       accent: "accent-amber",
-      detail: "Tasks awaiting action",
+      detail: "Waiting action",
+      filter: { status: "PENDING" },
     },
     {
       label: "Urgent",
       value: analytics.priorityCounts?.URGENT || 0,
       accent: "accent-rose",
       detail: `${analytics.priorityCounts?.HIGH || 0} high · ${analytics.priorityCounts?.MEDIUM || 0} medium`,
+      filter: { priority: "URGENT" },
     },
     {
       label: "Sub-task Progress",
@@ -65,7 +69,7 @@ export default function AnalyticsPanel({ analytics, loading, expanded, onToggleE
         aria-label="Toggle analytics details"
       >
         <div className="analytics-summary-content">
-          <span className="analytics-summary-title">Analytics Summary</span>
+          <span className="analytics-summary-title">Todays Summary</span>
           <span className="analytics-summary-stats">{summaryText}</span>
         </div>
         <span className={`analytics-chevron ${expanded ? "open" : ""}`}>
@@ -80,6 +84,11 @@ export default function AnalyticsPanel({ analytics, loading, expanded, onToggleE
             <div
               key={card.label}
               className={`glass-card analytics-card ${card.accent}`}
+              onClick={card.filter && onCardClick ? () => onCardClick(card.filter) : undefined}
+              style={{ cursor: card.filter ? 'pointer' : 'default' }}
+              role={card.filter ? 'button' : undefined}
+              tabIndex={card.filter ? 0 : undefined}
+              onKeyDown={card.filter && onCardClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onCardClick(card.filter); } } : undefined}
             >
               <div className="metric-label">{card.label}</div>
               <div className="metric-value">{card.value}</div>

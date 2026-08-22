@@ -117,6 +117,9 @@ export async function fetchTasks(params = {}) {
   if (params.categoryId) {
     filtered = filtered.filter((t) => t.categoryId === parseInt(params.categoryId));
   }
+  if (params.priority) {
+    filtered = filtered.filter((t) => t.priority === params.priority);
+  }
   if (params.q) {
     const query = params.q.toLowerCase();
     filtered = filtered.filter(
@@ -294,6 +297,13 @@ export async function toggleSubTask(subTaskId) {
       const totalSub = task.subTasks.length;
       const completedSub = task.subTasks.filter((s) => s.isCompleted).length;
       task.subTaskCompletion = totalSub === 0 ? 100 : Math.round((completedSub / totalSub) * 100);
+      
+      if (totalSub > 0 && completedSub === totalSub) {
+        task.status = "COMPLETED";
+      } else if (task.status === "COMPLETED" && completedSub < totalSub) {
+        task.status = "PENDING";
+      }
+
       task.updatedAt = new Date().toISOString();
       
       updatedTask = task;
