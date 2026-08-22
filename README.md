@@ -5,6 +5,7 @@ A modern, fast, and responsive Task Tracker application built with Next.js and R
 ## Features
 
 - **Task Management**: Create, view, update, and delete tasks easily. Subtasks now support smart auto-completion cascading logic.
+- **Task Reminders (Experimental)**: Set offline browser notifications for tasks with daily, weekly, or monthly repeat options via the built-in Service Worker.
 - **Interactive Analytics**: Monitor your progress with an interactive dashboard panel that acts as quick filters for your task list.
 - **Advanced Filtering**: Filter tasks by status, priority, category, and search text. 
 - **Dark/Light Mode**: Seamlessly toggle between beautiful dark and light themes with preference persistence.

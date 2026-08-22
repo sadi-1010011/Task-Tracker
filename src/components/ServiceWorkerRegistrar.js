@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { startReminderLoop, stopReminderLoop } from "@/lib/reminderService";
 
 export default function ServiceWorkerRegistrar() {
   useEffect(() => {
@@ -15,14 +16,24 @@ export default function ServiceWorkerRegistrar() {
             console.log("SW registration failed:", err);
           });
       } else {
-        // In development, unregister any active service workers to avoid stale caching and broken HMR/CSS
-        navigator.serviceWorker.getRegistrations().then((registrations) => {
-          for (const registration of registrations) {
-            registration.unregister();
-          }
-        });
+        // In development, register SW only for notification support (no caching)
+        navigator.serviceWorker
+          .register("/sw.js")
+          .then((registration) => {
+            console.log("SW registered (dev, notifications only):", registration.scope);
+          })
+          .catch((err) => {
+            console.log("SW registration failed:", err);
+          });
       }
     }
+
+    // Start the reminder checking loop
+    startReminderLoop();
+
+    return () => {
+      stopReminderLoop();
+    };
   }, []);
 
   return null;

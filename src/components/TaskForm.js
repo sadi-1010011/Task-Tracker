@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { requestNotificationPermission } from "@/lib/reminderService";
 
 export default function TaskForm({ categories, onSubmit, onClose }) {
   const [title, setTitle] = useState("");
@@ -13,6 +14,11 @@ export default function TaskForm({ categories, onSubmit, onClose }) {
   const [subTasks, setSubTasks] = useState([{ title: "" }]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  // Reminder state
+  const [reminderEnabled, setReminderEnabled] = useState(false);
+  const [reminderDateTime, setReminderDateTime] = useState("");
+  const [reminderRepeat, setReminderRepeat] = useState("never");
 
   const addSubTask = () => {
     setSubTasks((prev) => [...prev, { title: "" }]);
@@ -28,6 +34,16 @@ export default function TaskForm({ categories, onSubmit, onClose }) {
     );
   };
 
+  const handleReminderToggle = async () => {
+    if (!reminderEnabled) {
+      const granted = await requestNotificationPermission();
+      if (!granted) {
+        return; // Don't enable if permission denied
+      }
+    }
+    setReminderEnabled(!reminderEnabled);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -38,6 +54,10 @@ export default function TaskForm({ categories, onSubmit, onClose }) {
     }
     if (!categoryId) {
       setError("Please select a category.");
+      return;
+    }
+    if (reminderEnabled && !reminderDateTime) {
+      setError("Please select a date and time for the reminder.");
       return;
     }
 
@@ -52,6 +72,9 @@ export default function TaskForm({ categories, onSubmit, onClose }) {
         subTasks: subTasks
           .filter((st) => st.title.trim())
           .map((st) => ({ title: st.title.trim(), isCompleted: false })),
+        reminder: reminderEnabled
+          ? { enabled: true, dateTime: new Date(reminderDateTime).toISOString(), repeat: reminderRepeat }
+          : { enabled: false, dateTime: null, repeat: "never" },
       });
       onClose();
     } catch (err) {
@@ -141,6 +164,48 @@ export default function TaskForm({ categories, onSubmit, onClose }) {
                   <option value="PENDING">Pending</option>
                   <option value="COMPLETED">Completed</option>
                 </select>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <div className="reminder-toggle-row" onClick={handleReminderToggle}>
+                <span className="reminder-toggle-label">
+                  <span className="reminder-clock-icon">🕐</span>
+                  Set Reminder
+                </span>
+                <span className={`reminder-switch ${reminderEnabled ? "active" : ""}`}>
+                  <span className="reminder-switch-thumb" />
+                </span>
+              </div>
+
+              <div className={`reminder-options-wrapper ${reminderEnabled ? "open" : ""}`}>
+                <div className="reminder-options-inner">
+                  <div className="reminder-options-grid">
+                    <div className="form-group">
+                      <label className="form-label">Date &amp; Time</label>
+                      <input
+                        type="datetime-local"
+                        className="form-input"
+                        value={reminderDateTime}
+                        onChange={(e) => setReminderDateTime(e.target.value)}
+                        min={new Date().toISOString().slice(0, 16)}
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Repeat</label>
+                      <select
+                        className="form-select"
+                        value={reminderRepeat}
+                        onChange={(e) => setReminderRepeat(e.target.value)}
+                      >
+                        <option value="never">Never</option>
+                        <option value="everyday">Every Day</option>
+                        <option value="every_week">Every Week</option>
+                        <option value="every_month">Every Month</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 

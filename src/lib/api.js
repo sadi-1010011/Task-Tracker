@@ -231,6 +231,7 @@ export async function createTask(data) {
         isCompleted: st.isCompleted || false,
       };
     }),
+    reminder: data.reminder || { enabled: false, dateTime: null, repeat: "never" },
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -316,4 +317,19 @@ export async function toggleSubTask(subTaskId) {
   saveTasks(tasks);
   
   return updatedTask;
+}
+
+export async function updateTaskReminder(taskId, reminderData) {
+  const tasks = getTasks();
+  const taskIndex = tasks.findIndex((t) => t.id === parseInt(taskId));
+  if (taskIndex === -1) throw new Error("Task not found");
+
+  tasks[taskIndex].reminder = {
+    ...tasks[taskIndex].reminder,
+    ...reminderData,
+  };
+  tasks[taskIndex].updatedAt = new Date().toISOString();
+
+  saveTasks(tasks);
+  return tasks[taskIndex];
 }

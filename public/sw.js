@@ -35,6 +35,9 @@ self.addEventListener("fetch", (event) => {
   // Skip non-GET requests
   if (request.method !== "GET") return;
 
+  // Bypass caching on localhost to prevent breaking Next.js HMR in development
+  if (self.location.hostname === "localhost") return;
+
   // For navigation requests (HTML pages), use network-first
   if (request.mode === "navigate") {
     event.respondWith(
@@ -63,4 +66,32 @@ self.addEventListener("fetch", (event) => {
       });
     })
   );
+});
+
+// Handle notification click: open/focus the app
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      // If the app is already open, focus it
+      for (const client of clientList) {
+        if (client.url.includes(self.location.origin) && "focus" in client) {
+          return client.focus();
+        }
+      }
+      // Otherwise, open a new window
+      if (self.clients.openWindow) {
+        return self.clients.openWindow("/");
+      }
+    })
+  );
+});
+
+// Handle messages from the client (e.g., SHOW_NOTIFICATION)
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SHOW_NOTIFICATION") {
+    const { title, options } = event.data;
+    self.registration.showNotification(title, options);
+  }
 });

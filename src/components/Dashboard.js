@@ -2,7 +2,7 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, useCallback, Suspense } from "react";
-import { fetchTasks, fetchAnalytics, fetchCategories, createTask, updateTask, deleteTask, toggleSubTask } from "@/lib/api";
+import { fetchTasks, fetchAnalytics, fetchCategories, createTask, updateTask, deleteTask, toggleSubTask, updateTaskReminder } from "@/lib/api";
 import { useToast } from "@/components/ToastProvider";
 import AnalyticsPanel from "@/components/AnalyticsPanel";
 import FilterBar from "@/components/FilterBar";
@@ -331,6 +331,29 @@ function DashboardContent() {
     loadAnalytics();
   };
 
+  // ─── Set Reminder ─────────────────────────────────────────────────────
+  const handleSetReminder = async (taskId, reminderData) => {
+    const previousTasks = [...tasks];
+
+    // Optimistic update
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId ? { ...t, reminder: { ...t.reminder, ...reminderData } } : t
+      )
+    );
+
+    try {
+      await updateTaskReminder(taskId, reminderData);
+      addToast(
+        reminderData.enabled ? "Reminder set! 🔔" : "Reminder removed",
+        "success"
+      );
+    } catch (err) {
+      setTasks(previousTasks);
+      addToast(err.message, "error");
+    }
+  };
+
   // ─── Render ─────────────────────────────────────────────────────────────
   return (
     <div className="app-container">
@@ -383,6 +406,7 @@ function DashboardContent() {
             onFilterChange={updateURL}
             categories={categories}
             isOpen={showSearch}
+            onClear={() => setShowSearch(false)}
           />
         </div>
       </div>
@@ -412,6 +436,7 @@ function DashboardContent() {
               onToggle={handleToggle}
               onDelete={handleDelete}
               onSubTaskToggle={handleSubTaskToggle}
+              onSetReminder={handleSetReminder}
               deleting={deletingIds.has(task.id)}
             />
           ))}

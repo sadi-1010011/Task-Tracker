@@ -7,6 +7,7 @@ export default function FilterBar({
   onFilterChange,
   categories,
   isOpen,
+  onClear,
 }) {
   const [searchValue, setSearchValue] = useState(filters.q || "");
   const debounceRef = useRef(null);
@@ -93,6 +94,7 @@ export default function FilterBar({
           setSearchValue("");
           clearTimeout(debounceRef.current);
           onFilterChange({ q: undefined, status: undefined, priority: undefined, categoryId: undefined, page: 1 });
+          if (onClear) onClear();
         }}
         title="Clear all filters"
         disabled={!(filters.q || filters.status || filters.priority || filters.categoryId)}
