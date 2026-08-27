@@ -3,22 +3,30 @@
 import { useState } from "react";
 import { requestNotificationPermission } from "@/lib/reminderService";
 
-export default function TaskForm({ categories, onSubmit, onClose }) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [status, setStatus] = useState("PENDING");
-  const [priority, setPriority] = useState("MEDIUM");
+export default function TaskForm({ categories, onSubmit, onClose, initialData = null }) {
+  const [title, setTitle] = useState(initialData?.title || "");
+  const [description, setDescription] = useState(initialData?.description || "");
+  const [status, setStatus] = useState(initialData?.status || "PENDING");
+  const [priority, setPriority] = useState(initialData?.priority || "MEDIUM");
   const [categoryId, setCategoryId] = useState(
-    categories.length > 0 ? String(categories[0].id) : ""
+    initialData?.categoryId ? String(initialData.categoryId) : (categories.length > 0 ? String(categories[0].id) : "")
   );
-  const [subTasks, setSubTasks] = useState([{ title: "" }]);
+  const [subTasks, setSubTasks] = useState(
+    initialData?.subTasks?.length > 0
+      ? initialData.subTasks.map(st => ({ title: st.title, isCompleted: st.isCompleted, id: st.id }))
+      : [{ title: "" }]
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   // Reminder state
-  const [reminderEnabled, setReminderEnabled] = useState(false);
-  const [reminderDateTime, setReminderDateTime] = useState("");
-  const [reminderRepeat, setReminderRepeat] = useState("never");
+  const [reminderEnabled, setReminderEnabled] = useState(initialData?.reminder?.enabled || false);
+  const [reminderDateTime, setReminderDateTime] = useState(
+    initialData?.reminder?.dateTime
+      ? new Date(initialData.reminder.dateTime).toISOString().slice(0, 16)
+      : ""
+  );
+  const [reminderRepeat, setReminderRepeat] = useState(initialData?.reminder?.repeat || "never");
 
   const addSubTask = () => {
     setSubTasks((prev) => [...prev, { title: "" }]);
@@ -71,7 +79,7 @@ export default function TaskForm({ categories, onSubmit, onClose }) {
         categoryId: parseInt(categoryId),
         subTasks: subTasks
           .filter((st) => st.title.trim())
-          .map((st) => ({ title: st.title.trim(), isCompleted: false })),
+          .map((st) => ({ id: st.id, title: st.title.trim(), isCompleted: st.isCompleted || false })),
         reminder: reminderEnabled
           ? { enabled: true, dateTime: new Date(reminderDateTime).toISOString(), repeat: reminderRepeat }
           : { enabled: false, dateTime: null, repeat: "never" },
@@ -88,7 +96,7 @@ export default function TaskForm({ categories, onSubmit, onClose }) {
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2>Create New Task</h2>
+          <h2>{initialData ? "Edit Task" : "Create New Task"}</h2>
           <button className="modal-close" onClick={onClose}>
             ✕
           </button>
@@ -265,7 +273,7 @@ export default function TaskForm({ categories, onSubmit, onClose }) {
               className="btn btn-primary"
               disabled={submitting}
             >
-              {submitting ? "Creating..." : "Create Task"}
+              {submitting ? (initialData ? "Updating..." : "Creating...") : (initialData ? "Update Task" : "Create Task")}
             </button>
           </div>
         </form>

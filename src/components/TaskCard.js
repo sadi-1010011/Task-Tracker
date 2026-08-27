@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { requestNotificationPermission } from "@/lib/reminderService";
 
-export default function TaskCard({ task, onToggle, onDelete, onSubTaskToggle, onSetReminder, deleting }) {
+export default function TaskCard({ task, onToggle, onDelete, onSubTaskToggle, onSetReminder, onEdit, deleting }) {
   const isCompleted = task.status === "COMPLETED";
   const [showReminderForm, setShowReminderForm] = useState(false);
   const hasReminder = task.reminder && task.reminder.enabled;
@@ -126,7 +126,16 @@ export default function TaskCard({ task, onToggle, onDelete, onSubTaskToggle, on
         <div className="task-card-footer-wrapper">
           <div className="task-card-footer-inner">
             <div className="task-card-timestamp" style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
-              {task.createdAt && `Created: ${new Date(task.createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', hour12: true })}`}
+              {task.createdAt && (
+                <>
+                  <span className="timestamp-desktop">
+                    {`Created: ${new Date(task.createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', hour12: true })}`}
+                  </span>
+                  <span className="timestamp-mobile">
+                    {new Date(task.createdAt).toLocaleTimeString(undefined, { timeStyle: 'short', hour12: true })}
+                  </span>
+                </>
+              )}
             </div>
             <div className="task-card-actions" style={{ position: 'relative', top: 'auto', right: 'auto' }}>
               <button
@@ -136,6 +145,14 @@ export default function TaskCard({ task, onToggle, onDelete, onSubTaskToggle, on
               >
                 <span className="reminder-btn-icon">🕐</span>
                 <span className="reminder-btn-text">{hasReminder ? "Edit" : "Remind"}</span>
+              </button>
+              <button
+                className="btn btn-sm btn-ghost task-edit-btn"
+                onClick={() => onEdit(task)}
+                title="Edit task"
+              >
+                <span className="edit-icon">✏️</span>
+                <span className="edit-text">Edit</span>
               </button>
               <button
                 className="btn btn-danger btn-sm task-delete-btn"

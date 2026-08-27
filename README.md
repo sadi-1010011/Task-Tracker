@@ -2,6 +2,12 @@
 
 A modern, fast, and responsive Task Tracker application built with Next.js and React. This application helps you stay organized by managing your daily tasks efficiently. It also includes Progressive Web App (PWA) features for offline capabilities.
 
+### Recent Updates
+- Added task editing support.
+- Grouped completed tasks in a beautiful, collapsible section.
+- Optimized task card buttons for mobile screens.
+- Improved UX for navigation (auto-expand completed section, scroll to filter bar).
+
 ## Features
 
 - **Task Management**: Create, view, update, and delete tasks easily. Subtasks now support smart auto-completion cascading logic.

@@ -264,6 +264,33 @@ export async function updateTask(id, data) {
     }
   }
 
+  if (data.subTasks) {
+    data.subTasks = data.subTasks.map((st, index) => {
+      let stTitle = "Untitled";
+      if (typeof st === 'string') {
+        stTitle = st;
+      } else if (st && typeof st.title === 'string' && st.title.trim() !== '') {
+        stTitle = st.title;
+      }
+      return {
+        id: st.id || Date.now() + index,
+        title: stTitle,
+        isCompleted: st.isCompleted || false,
+      };
+    });
+
+    const totalSub = data.subTasks.length;
+    const completedSub = data.subTasks.filter((s) => s.isCompleted).length;
+    data.subTaskCompletion = totalSub === 0 ? 100 : Math.round((completedSub / totalSub) * 100);
+    
+    // Automatically update task status based on subtasks completion
+    if (totalSub > 0 && completedSub === totalSub && task.status !== "COMPLETED") {
+      data.status = "COMPLETED";
+    } else if (task.status === "COMPLETED" && completedSub < totalSub) {
+      data.status = "PENDING";
+    }
+  }
+
   const updatedTask = {
     ...task,
     ...data,

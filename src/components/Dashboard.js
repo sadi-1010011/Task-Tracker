@@ -24,10 +24,15 @@ function DashboardContent() {
   const [loading, setLoading] = useState(true);
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
   const [showSearch, setShowSearch] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(true);
   const [analyticsExpanded, setAnalyticsExpanded] = useState(false);
 
   const handleToggleSearch = () => {
+    if (!showSearch) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     if (!showSearch && analyticsExpanded) {
       setAnalyticsExpanded(false);
       // Wait for AnalyticsPanel collapse animation (400ms) to complete before showing search
@@ -331,6 +336,15 @@ function DashboardContent() {
     loadAnalytics();
   };
 
+  // ─── Update Task ───────────────────────────────────────────────────────
+  const handleUpdate = async (data) => {
+    await updateTask(editingTask.id, data);
+    addToast("Task updated successfully!", "success");
+    setEditingTask(null);
+    loadTasks();
+    loadAnalytics();
+  };
+
   // ─── Set Reminder ─────────────────────────────────────────────────────
   const handleSetReminder = async (taskId, reminderData) => {
     const previousTasks = [...tasks];
@@ -385,6 +399,9 @@ function DashboardContent() {
           expanded={analyticsExpanded}
           onToggleExpanded={() => setAnalyticsExpanded(prev => !prev)}
           onCardClick={(filter) => {
+            if (filter.status === "COMPLETED") {
+              setShowCompleted(true);
+            }
             const isMobile = window.innerWidth < 768;
             const newFilter = { status: undefined, priority: undefined, categoryId: undefined, q: undefined, page: 1, ...filter };
             if (isMobile) {
@@ -428,19 +445,70 @@ function DashboardContent() {
           </p>
         </div>
       ) : (
-        <div className="task-list">
-          {tasks.map((task) => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              onToggle={handleToggle}
-              onDelete={handleDelete}
-              onSubTaskToggle={handleSubTaskToggle}
-              onSetReminder={handleSetReminder}
-              deleting={deletingIds.has(task.id)}
-            />
-          ))}
-        </div>
+        <>
+          {tasks.filter((t) => t.status !== "COMPLETED").length > 0 ? (
+            <div className="task-list">
+              {tasks
+                .filter((t) => t.status !== "COMPLETED")
+                .map((task) => (
+                  <TaskCard
+                    key={task.id}
+                    task={task}
+                    onToggle={handleToggle}
+                    onDelete={handleDelete}
+                    onSubTaskToggle={handleSubTaskToggle}
+                    onSetReminder={handleSetReminder}
+                    onEdit={setEditingTask}
+                    deleting={deletingIds.has(task.id)}
+                  />
+                ))}
+            </div>
+          ) : (
+            tasks.filter((t) => t.status === "COMPLETED").length === 0 && (
+              <div className="empty-state">
+                <div className="empty-icon">📋</div>
+                <h3>No tasks found</h3>
+                <p>Click "+ New Task" to create your first task.</p>
+              </div>
+            )
+          )}
+
+          {tasks.filter((t) => t.status === "COMPLETED").length > 0 && (
+            <div className="completed-section">
+              <button
+                className="completed-section-toggle"
+                onClick={() => setShowCompleted(!showCompleted)}
+                aria-expanded={showCompleted}
+              >
+                <span className={`toggle-icon ${showCompleted ? "expanded" : ""}`}>
+                  ▶
+                </span>
+                Completed ({tasks.filter((t) => t.status === "COMPLETED").length})
+              </button>
+              
+              <div className={`completed-section-content ${showCompleted ? "expanded" : ""}`}>
+                <div className="completed-section-inner">
+                  <div className="task-list completed-task-list">
+                    {tasks
+                      .filter((t) => t.status === "COMPLETED")
+                      .map((task) => (
+                        <TaskCard
+                          key={task.id}
+                          task={task}
+                          onToggle={handleToggle}
+                          onDelete={handleDelete}
+                          onSubTaskToggle={handleSubTaskToggle}
+                          onSetReminder={handleSetReminder}
+                          onEdit={setEditingTask}
+                          deleting={deletingIds.has(task.id)}
+                        />
+                      ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       <Pagination
@@ -448,11 +516,15 @@ function DashboardContent() {
         onPageChange={(page) => updateURL({ page })}
       />
 
-      {showForm && (
+      {(showForm || editingTask) && (
         <TaskForm
+          initialData={editingTask}
           categories={categories}
-          onSubmit={handleCreate}
-          onClose={() => setShowForm(false)}
+          onSubmit={editingTask ? handleUpdate : handleCreate}
+          onClose={() => {
+            setShowForm(false);
+            setEditingTask(null);
+          }}
         />
       )}
     </div>

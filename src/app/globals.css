@@ -852,7 +852,9 @@ textarea {
   transition: opacity var(--transition-fast), visibility var(--transition-fast);
 }
 
-.task-delete-btn {
+.task-delete-btn,
+.task-edit-btn,
+.reminder-btn {
   padding: 8px;
   display: flex;
   align-items: center;
@@ -860,8 +862,15 @@ textarea {
   line-height: 1;
 }
 
-.task-delete-btn .delete-text {
+.task-delete-btn .delete-text,
+.task-edit-btn .edit-text,
+.reminder-btn-text,
+.timestamp-desktop {
   display: none;
+}
+
+.timestamp-mobile {
+  display: inline;
 }
 
 .task-card:hover .task-card-actions,
@@ -883,13 +892,22 @@ textarea {
     pointer-events: auto;
   }
 
-  .task-delete-btn {
+  .task-delete-btn,
+  .task-edit-btn,
+  .reminder-btn {
     padding: 6px 12px;
     gap: 6px;
   }
 
-  .task-delete-btn .delete-text {
+  .task-delete-btn .delete-text,
+  .task-edit-btn .edit-text,
+  .reminder-btn-text,
+  .timestamp-desktop {
     display: inline;
+  }
+
+  .timestamp-mobile {
+    display: none;
   }
 }
 
@@ -1501,4 +1519,88 @@ textarea {
   gap: var(--space-sm);
   margin-top: var(--space-md);
   justify-content: flex-end;
+}
+
+/* ─── Completed Section ─────────────────────────────────────────────────── */
+.completed-section {
+  margin-top: var(--space-lg);
+  padding-top: var(--space-lg);
+  border-top: 1px dashed var(--surface-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.completed-section-toggle {
+  background: var(--surface-2);
+  border: 1px solid var(--surface-border);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  cursor: pointer;
+  padding: 8px 16px;
+  border-radius: 20px;
+  margin: 0 auto;
+  transition: all var(--transition-normal) ease;
+  box-shadow: var(--shadow-sm);
+}
+
+.completed-section-toggle:hover {
+  background: var(--surface-3);
+  color: var(--text-main);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.completed-section-toggle .toggle-icon {
+  font-size: 0.75rem;
+  transition: transform var(--transition-normal) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.completed-section-toggle .toggle-icon.expanded {
+  transform: rotate(90deg);
+}
+
+.completed-section-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 400ms cubic-bezier(0.4, 0, 0.2, 1), opacity 400ms ease;
+  opacity: 0;
+}
+
+.completed-section-content.expanded {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.completed-section-inner {
+  overflow: hidden;
+}
+
+.completed-task-list {
+  padding-top: var(--space-md);
+  opacity: 0.7;
+  transition: opacity var(--transition-normal) ease;
+}
+
+.completed-task-list:hover {
+  opacity: 1;
+}
+
+.completed-task-list .task-card {
+  transform: scale(0.98);
+  box-shadow: none;
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  transition: all var(--transition-normal) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.completed-task-list .task-card:hover {
+  transform: scale(1);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--surface-border);
 }
